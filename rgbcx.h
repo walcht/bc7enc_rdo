@@ -51,12 +51,11 @@
 //
 // - chan0 and chan1 are the source channels. Typically they will be 0 and 1.
 //
-// All encoding and decoding functions are threade-safe.
+// All encoding and decoding functions are thread-safe.
 //
 // To reduce the compiled size of the encoder, set #define RGBCX_USE_SMALLER_TABLES to 1 before including this header.
 //
-#ifndef RGBCX_INCLUDE_H
-#define RGBCX_INCLUDE_H
+#pragma once
 
 #ifdef _MSC_VER
 #pragma warning (disable:4201) //nameless struct/union
@@ -104,6 +103,7 @@ namespace rgbcx
 	template <typename S> inline S minimum(S a, S b, S c) { return minimum(minimum(a, b), c); }
 	template <typename S> inline S minimum(S a, S b, S c, S d) { return minimum(minimum(minimum(a, b), c), d); }
 		
+  // TODO: this shares a lot of similarities with ert.h's color_rgba, maybe use this and remove that?
 	struct color32
 	{
 		union
@@ -275,6 +275,8 @@ namespace rgbcx
 	
 	void unpack_bc4(const void* pBlock_bits, uint8_t* pPixels, uint32_t stride = 4);
 	
+  bool unpack_bc2(const void* pBlock_bits, void* pPixels, bc1_approx_mode mode = bc1_approx_mode::cBC1Ideal);
+
 	// Returns true if the block uses 3 color punchthrough alpha mode.
 	bool unpack_bc3(const void* pBlock_bits, void* pPixels, bc1_approx_mode mode = bc1_approx_mode::cBC1Ideal);
 
@@ -424,10 +426,6 @@ namespace rgbcx
 	};
 
 }
-#endif // #ifndef RGBCX_INCLUDE_H
-
-#ifdef RGBCX_IMPLEMENTATION
-#endif //#ifdef RGBCX_IMPLEMENTATION
 
 /*
 ------------------------------------------------------------------------------
@@ -470,4 +468,3 @@ ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION
 WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 ------------------------------------------------------------------------------
 */
-

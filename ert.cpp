@@ -1,8 +1,9 @@
 #include "ert.h"
+#include <cstring>
 #include <stdlib.h>
 #include <stdio.h>
 #include <math.h>
-#include "utils.h"
+#include <vector>
 
 #define ERT_FAVOR_CONT_AND_REP0_MATCHES (1)
 #define ERT_FAVOR_REP0_MATCHES (0)
@@ -65,52 +66,6 @@ namespace ert
 		return len_cost + dist_cost;
 	}
 
-	class tracked_stat
-	{
-	public:
-		tracked_stat() { clear(); }
-
-		void clear() { m_num = 0; m_total = 0; m_total2 = 0; }
-
-		void update(uint32_t val) { m_num++; m_total += val; m_total2 += val * val; }
-
-		tracked_stat& operator += (uint32_t val) { update(val); return *this; }
-
-		uint32_t get_number_of_values() { return m_num; }
-		uint64_t get_total() const { return m_total; }
-		uint64_t get_total2() const { return m_total2; }
-
-		float get_average() const { return m_num ? (float)m_total / m_num : 0.0f; };
-		float get_std_dev() const { return m_num ? sqrtf((float)(m_num * m_total2 - m_total * m_total)) / m_num : 0.0f; }
-		float get_variance() const { float s = get_std_dev(); return s * s; }
-
-	private:
-		uint32_t m_num;
-		uint64_t m_total;
-		uint64_t m_total2;
-	};
-
-	static inline float compute_block_max_std_dev(const color_rgba* pPixels, uint32_t block_width, uint32_t block_height, uint32_t num_comps)
-	{
-		tracked_stat comp_stats[4];
-
-		for (uint32_t y = 0; y < block_height; y++)
-		{
-			for (uint32_t x = 0; x < block_width; x++)
-			{
-				const color_rgba* pPixel = pPixels + x + y * block_width;
-
-				for (uint32_t c = 0; c < num_comps; c++)
-					comp_stats[c].update(pPixel->m_c[c]);
-			}
-		}
-
-		float max_std_dev = 0.0f;
-		for (uint32_t i = 0; i < num_comps; i++)
-			max_std_dev = std::max(max_std_dev, comp_stats[i].get_std_dev());
-		return max_std_dev;
-	}
-
 	static inline float compute_block_mse(const color_rgba* pPixelsA, const color_rgba* pPixelsB, uint32_t block_width, uint32_t block_height, uint32_t total_block_pixels, uint32_t num_comps, const uint32_t weights[4], float one_over_total_color_weight)
 	{
 		uint64_t total_err = 0;
@@ -124,10 +79,10 @@ namespace ert
 					const color_rgba* pA = pPixelsA + i;
 					const color_rgba* pB = pPixelsB + i;
 
-					const int dr = pA->m_c[0] - pB->m_c[0];
-					const int dg = pA->m_c[1] - pB->m_c[1];
-					const int db = pA->m_c[2] - pB->m_c[2];
-					const int da = pA->m_c[3] - pB->m_c[3];
+					const int dr = pA->m_comps[0] - pB->m_comps[0];
+					const int dg = pA->m_comps[1] - pB->m_comps[1];
+					const int db = pA->m_comps[2] - pB->m_comps[2];
+					const int da = pA->m_comps[3] - pB->m_comps[3];
 
 					total_err += dr * dr + dg * dg + db * db + da * da;
 				}
@@ -139,10 +94,10 @@ namespace ert
 					const color_rgba* pA = pPixelsA + i;
 					const color_rgba* pB = pPixelsB + i;
 
-					const int dr = pA->m_c[0] - pB->m_c[0];
-					const int dg = pA->m_c[1] - pB->m_c[1];
-					const int db = pA->m_c[2] - pB->m_c[2];
-					const int da = pA->m_c[3] - pB->m_c[3];
+					const int dr = pA->m_comps[0] - pB->m_comps[0];
+					const int dg = pA->m_comps[1] - pB->m_comps[1];
+					const int db = pA->m_comps[2] - pB->m_comps[2];
+					const int da = pA->m_comps[3] - pB->m_comps[3];
 
 					total_err += weights[0] * dr * dr + weights[1] * dg * dg + weights[2] * db * db + weights[3] * da * da;
 				}
@@ -158,9 +113,9 @@ namespace ert
 					const color_rgba* pA = pPixelsA + x + y_ofs;
 					const color_rgba* pB = pPixelsB + x + y_ofs;
 
-					const int dr = pA->m_c[0] - pB->m_c[0];
-					const int dg = pA->m_c[1] - pB->m_c[1];
-					const int db = pA->m_c[2] - pB->m_c[2];
+					const int dr = pA->m_comps[0] - pB->m_comps[0];
+					const int dg = pA->m_comps[1] - pB->m_comps[1];
+					const int db = pA->m_comps[2] - pB->m_comps[2];
 
 					total_err += weights[0] * dr * dr + weights[1] * dg * dg + weights[2] * db * db;
 				}
@@ -176,8 +131,8 @@ namespace ert
 					const color_rgba* pA = pPixelsA + x + y_ofs;
 					const color_rgba* pB = pPixelsB + x + y_ofs;
 
-					const int dr = pA->m_c[0] - pB->m_c[0];
-					const int dg = pA->m_c[1] - pB->m_c[1];
+					const int dr = pA->m_comps[0] - pB->m_comps[0];
+					const int dg = pA->m_comps[1] - pB->m_comps[1];
 
 					total_err += weights[0] * dr * dr + weights[1] * dg * dg;
 				}
@@ -193,7 +148,7 @@ namespace ert
 					const color_rgba* pA = pPixelsA + x + y_ofs;
 					const color_rgba* pB = pPixelsB + x + y_ofs;
 
-					const int dr = pA->m_c[0] - pB->m_c[0];
+					const int dr = pA->m_comps[0] - pB->m_comps[0];
 
 					total_err += weights[0] * dr * dr;
 				}
@@ -211,7 +166,7 @@ namespace ert
 
 					for (uint32_t c = 0; c < num_comps; c++)
 					{
-						const int d = pA->m_c[c] - pB->m_c[c];
+						const int d = pA->m_comps[c] - pB->m_comps[c];
 						total_err += weights[c] * d * d;
 					}
 				}
@@ -281,8 +236,8 @@ namespace ert
 	bool reduce_entropy(void* pBlocks, uint32_t num_blocks,
 		uint32_t total_block_stride_in_bytes, uint32_t block_size_to_optimize_in_bytes, uint32_t block_width, uint32_t block_height, uint32_t num_comps,
 		const color_rgba* pBlock_pixels, const reduce_entropy_params& params, uint32_t& total_modified,
-		pUnpack_block_func pUnpack_block_func, void* pUnpack_block_func_user_data,
-		std::vector<float>* pBlock_mse_scales)
+		pUnpack_block_func pUnpack_block_func, void* pUnpack_block_func_user_data, ert::reduce_entropy_stats& stats,
+    const float* pBlock_mse_scales)
 	{
 		assert(total_block_stride_in_bytes && block_size_to_optimize_in_bytes);
 		assert(total_block_stride_in_bytes >= block_size_to_optimize_in_bytes);
@@ -313,11 +268,12 @@ namespace ert
 
 		std::vector<uint32_t> len_hist(MAX_BLOCK_SIZE_IN_BYTES + 1);
 		std::vector<uint32_t> second_len_hist(MAX_BLOCK_SIZE_IN_BYTES + 1);
-		uint32_t total_second_matches = 0;
+
+		stats.total_second_matches = 0;
+		stats.total_smooth_blocks = 0;
 
 		int prev_match_window_ofs_to_favor_cont = -1, prev_match_dist_to_favor = -1;
 				
-		uint32_t total_smooth_blocks = 0;
 
 		const uint32_t HASH_SIZE = 8192;
 		uint32_t hash[HASH_SIZE];
@@ -347,14 +303,14 @@ namespace ert
 
 			if (pBlock_mse_scales)
 			{
-				if ((*pBlock_mse_scales)[block_index] > 0.0f)
+				if (pBlock_mse_scales[block_index] > 0.0f)
 				{
-					smooth_block_mse_scale = (*pBlock_mse_scales)[block_index];
+					smooth_block_mse_scale = pBlock_mse_scales[block_index];
 				}
 			}
 			
 			if (smooth_block_mse_scale > 1.0f)
-				total_smooth_blocks++;
+				stats.total_smooth_blocks++;
 						
 			float cur_bits = (LITERAL_BITS * block_size_to_optimize_in_bytes);
 			float cur_t = cur_mse * smooth_block_mse_scale + cur_bits * params.m_lambda;
@@ -366,7 +322,8 @@ namespace ert
 			memcpy(best_block, pOrig_block, block_size_to_optimize_in_bytes);
 
 			float best_t = cur_t;
-			uint32_t best_match_len = 0, best_match_src_window_ofs = 0, best_match_dst_window_ofs = 0, best_match_src_block_ofs = 0, best_match_dst_block_ofs = 0;
+			uint32_t best_match_len = 0, best_match_src_window_ofs = 0, best_match_dst_window_ofs = 0, best_match_dst_block_ofs = 0;
+      [[maybe_unused]] uint32_t best_match_src_block_ofs = 0;
 			float best_match_bits = 0;
 
 			// Don't let thresh_ms_err be 0 to let zero error blocks have slightly increased distortion
@@ -378,186 +335,94 @@ namespace ert
 
 				for (uint32_t len = block_size_to_optimize_in_bytes; len >= MIN_MATCH_LEN; len--)
 				{
-					if (params.m_allow_relative_movement)
+					const uint32_t match_dist = (block_index - prev_block_index) * total_block_stride_in_bytes;
+
+					// Assume the block has 1 match and block_size_to_optimize_in_bytes-match_len literals.
+					const float trial_match_bits = (float)compute_match_cost_estimate(match_dist, len);
+					const float trial_total_bits = (block_size_to_optimize_in_bytes - len) * LITERAL_BITS + trial_match_bits;
+					const float trial_total_bits_times_lambda = trial_total_bits * params.m_lambda;
+
+					for (uint32_t ofs = 0; ofs <= (block_size_to_optimize_in_bytes - len); ofs++)
 					{
-						for (uint32_t src_ofs = 0; src_ofs <= (block_size_to_optimize_in_bytes - len); src_ofs++)
-						{
-							assert(len + src_ofs <= block_size_to_optimize_in_bytes);
-							
-							const uint32_t src_match_window_ofs = prev_block_index * total_block_stride_in_bytes + src_ofs;
+						assert(len + ofs <= block_size_to_optimize_in_bytes);
+						
+						const uint32_t dst_match_window_ofs = block_index * total_block_stride_in_bytes + ofs;
+						const uint32_t src_match_window_ofs = prev_block_index * total_block_stride_in_bytes + ofs;
 
-							for (uint32_t dst_ofs = 0; dst_ofs <= (block_size_to_optimize_in_bytes - len); dst_ofs++)
-							{
-								assert(len + dst_ofs <= block_size_to_optimize_in_bytes);
-								
-								const uint32_t dst_match_window_ofs = block_index * total_block_stride_in_bytes + dst_ofs;
-
-								const uint32_t match_dist = dst_match_window_ofs - src_match_window_ofs;
-																
-								float trial_match_bits, trial_total_bits;
-
-								uint32_t hs = hash_hsieh(pPrev_blk + src_ofs, len, dst_ofs);
+						float trial_match_bits_to_use = trial_match_bits;
+						float trial_total_bits_times_lambda_to_use = trial_total_bits_times_lambda;
+													
+						uint32_t hs = hash_hsieh(pPrev_blk + ofs, len, ofs);
 
 #if ERT_FAVOR_CONT_AND_REP0_MATCHES
-								// Continue a previous match (which would cross block boundaries)
-								if (((int)src_match_window_ofs == prev_match_window_ofs_to_favor_cont) && (dst_ofs == 0))
-								{
-									trial_match_bits = MATCH_CONTINUE_BITS;
-									trial_total_bits = (block_size_to_optimize_in_bytes - len) * LITERAL_BITS + MATCH_CONTINUE_BITS;
-								}
-								// Exploit REP0 matches
-								else if ((prev_match_dist_to_favor != -1) && (src_match_window_ofs == (dst_match_window_ofs - prev_match_dist_to_favor)))
-								{
-									trial_match_bits = MATCH_REP0_BITS;
-									trial_total_bits = (block_size_to_optimize_in_bytes - len) * LITERAL_BITS + MATCH_REP0_BITS;
-								}
-								else
-								{
-									trial_match_bits = (float)compute_match_cost_estimate(match_dist, len);
-									trial_total_bits = (block_size_to_optimize_in_bytes - len) * LITERAL_BITS + trial_match_bits;
-										
-									uint32_t hash_check = hash[hs & (HASH_SIZE - 1)];
-									if ((hash_check & 0xFF) == (block_index & 0xFF))
-									{
-										if ((hash_check >> 8) == (hs >> 8))
-											continue;
-									}
-								}
-#else
-								uint32_t hash_check = hash[hs & (HASH_SIZE - 1)];
-								if ((hash_check & 0xFF) == (block_index & 0xFF))
-								{
-									if ((hash_check >> 8) == (hs >> 8))
-										continue;
-								}
-#endif
-
-								hash[hs & (HASH_SIZE - 1)] = (hs & 0xFFFFFF00) | (block_index & 0xFF);
-
-								const float trial_total_bits_times_lambda = trial_total_bits * params.m_lambda;
-								
-								uint8_t trial_block[MAX_BLOCK_SIZE_IN_BYTES];
-								memcpy(trial_block, pOrig_block, block_size_to_optimize_in_bytes);
-								memcpy(trial_block + dst_ofs, pPrev_blk + src_ofs, len);
-
-								color_rgba decoded_trial_block[MAX_BLOCK_PIXELS];
-								if (!(*pUnpack_block_func)(trial_block, decoded_trial_block, block_index, pUnpack_block_func_user_data))
-									continue;
-
-								float trial_mse = compute_block_mse(pPixels, decoded_trial_block, block_width, block_height, total_block_pixels, num_comps, params.m_color_weights, one_over_total_color_weight);
-
-								if (trial_mse < thresh_ms_err)
-								{
-									float t = trial_mse * smooth_block_mse_scale + trial_total_bits_times_lambda;
-
-									if (t < best_t)
-									{
-										best_t = t;
-										memcpy(best_block, trial_block, block_size_to_optimize_in_bytes);
-										best_match_len = len;
-										best_match_src_window_ofs = src_match_window_ofs;
-										best_match_dst_window_ofs = dst_match_window_ofs;
-										best_match_src_block_ofs = src_ofs;
-										best_match_dst_block_ofs = dst_ofs;
-										best_match_bits = trial_match_bits;
-									}
-								}
-
-							} // dst_ofs
-						} // src_ofs
-					}
-					else
-					{
-						const uint32_t match_dist = (block_index - prev_block_index) * total_block_stride_in_bytes;
-
-						// Assume the block has 1 match and block_size_to_optimize_in_bytes-match_len literals.
-						const float trial_match_bits = (float)compute_match_cost_estimate(match_dist, len);
-						const float trial_total_bits = (block_size_to_optimize_in_bytes - len) * LITERAL_BITS + trial_match_bits;
-						const float trial_total_bits_times_lambda = trial_total_bits * params.m_lambda;
-
-						for (uint32_t ofs = 0; ofs <= (block_size_to_optimize_in_bytes - len); ofs++)
+						// Continue a previous match (which would cross block boundaries)
+						if (((int)src_match_window_ofs == prev_match_window_ofs_to_favor_cont) && (ofs == 0))
 						{
-							assert(len + ofs <= block_size_to_optimize_in_bytes);
-							
-							const uint32_t dst_match_window_ofs = block_index * total_block_stride_in_bytes + ofs;
-							const uint32_t src_match_window_ofs = prev_block_index * total_block_stride_in_bytes + ofs;
-
-							float trial_match_bits_to_use = trial_match_bits;
-							float trial_total_bits_times_lambda_to_use = trial_total_bits_times_lambda;
-														
-							uint32_t hs = hash_hsieh(pPrev_blk + ofs, len, ofs);
-
-#if ERT_FAVOR_CONT_AND_REP0_MATCHES
-							// Continue a previous match (which would cross block boundaries)
-							if (((int)src_match_window_ofs == prev_match_window_ofs_to_favor_cont) && (ofs == 0))
-							{
-								float continue_match_trial_bits = (block_size_to_optimize_in_bytes - len) * LITERAL_BITS + MATCH_CONTINUE_BITS;
-								trial_match_bits_to_use = MATCH_CONTINUE_BITS;
-								trial_total_bits_times_lambda_to_use = continue_match_trial_bits * params.m_lambda;
-							}
-							// Exploit REP0 matches
-							else if ((prev_match_dist_to_favor != -1) && (src_match_window_ofs == (dst_match_window_ofs - prev_match_dist_to_favor)))
-							{
-								float continue_match_trial_bits = (block_size_to_optimize_in_bytes - len) * LITERAL_BITS + MATCH_REP0_BITS;
-								trial_match_bits_to_use = MATCH_REP0_BITS;
-								trial_total_bits_times_lambda_to_use = continue_match_trial_bits * params.m_lambda;
-							}
-							else
-							{
-								uint32_t hash_check = hash[hs & (HASH_SIZE - 1)];
-								if ((hash_check & 0xFF) == (block_index & 0xFF))
-								{
-									if ((hash_check >> 8) == (hs >> 8))
-										continue;
-								}
-							}
-#else
+							float continue_match_trial_bits = (block_size_to_optimize_in_bytes - len) * LITERAL_BITS + MATCH_CONTINUE_BITS;
+							trial_match_bits_to_use = MATCH_CONTINUE_BITS;
+							trial_total_bits_times_lambda_to_use = continue_match_trial_bits * params.m_lambda;
+						}
+						// Exploit REP0 matches
+						else if ((prev_match_dist_to_favor != -1) && (src_match_window_ofs == (dst_match_window_ofs - prev_match_dist_to_favor)))
+						{
+							float continue_match_trial_bits = (block_size_to_optimize_in_bytes - len) * LITERAL_BITS + MATCH_REP0_BITS;
+							trial_match_bits_to_use = MATCH_REP0_BITS;
+							trial_total_bits_times_lambda_to_use = continue_match_trial_bits * params.m_lambda;
+						}
+						else
+						{
 							uint32_t hash_check = hash[hs & (HASH_SIZE - 1)];
 							if ((hash_check & 0xFF) == (block_index & 0xFF))
 							{
 								if ((hash_check >> 8) == (hs >> 8))
 									continue;
 							}
+						}
+#else
+						uint32_t hash_check = hash[hs & (HASH_SIZE - 1)];
+						if ((hash_check & 0xFF) == (block_index & 0xFF))
+						{
+							if ((hash_check >> 8) == (hs >> 8))
+								continue;
+						}
 #endif
 
-							hash[hs & (HASH_SIZE - 1)] = (hs & 0xFFFFFF00) | (block_index & 0xFF);
+						hash[hs & (HASH_SIZE - 1)] = (hs & 0xFFFFFF00) | (block_index & 0xFF);
 
-							uint8_t trial_block[MAX_BLOCK_SIZE_IN_BYTES];
-							memcpy(trial_block, pOrig_block, block_size_to_optimize_in_bytes);
-							memcpy(trial_block + ofs, pPrev_blk + ofs, len);
+						uint8_t trial_block[MAX_BLOCK_SIZE_IN_BYTES];
+						memcpy(trial_block, pOrig_block, block_size_to_optimize_in_bytes);
+						memcpy(trial_block + ofs, pPrev_blk + ofs, len);
 
-							color_rgba decoded_trial_block[MAX_BLOCK_PIXELS];
-							if (!(*pUnpack_block_func)(trial_block, decoded_trial_block, block_index, pUnpack_block_func_user_data))
-								continue;
+						color_rgba decoded_trial_block[MAX_BLOCK_PIXELS];
+						if (!(*pUnpack_block_func)(trial_block, decoded_trial_block, block_index, pUnpack_block_func_user_data))
+							continue;
 
-							float trial_mse = compute_block_mse(pPixels, decoded_trial_block, block_width, block_height, total_block_pixels, num_comps, params.m_color_weights, one_over_total_color_weight);
+						float trial_mse = compute_block_mse(pPixels, decoded_trial_block, block_width, block_height, total_block_pixels, num_comps, params.m_color_weights, one_over_total_color_weight);
 
-							if (trial_mse < thresh_ms_err)
+						if (trial_mse < thresh_ms_err)
+						{
+							float t = trial_mse * smooth_block_mse_scale + trial_total_bits_times_lambda_to_use;
+							
+							if (t < best_t)
 							{
-								float t = trial_mse * smooth_block_mse_scale + trial_total_bits_times_lambda_to_use;
-								
-								if (t < best_t)
-								{
-									best_t = t;
-									memcpy(best_block, trial_block, block_size_to_optimize_in_bytes);
-									best_match_len = len;
-									best_match_src_window_ofs = src_match_window_ofs;
-									best_match_dst_window_ofs = dst_match_window_ofs;
-									best_match_src_block_ofs = ofs;
-									best_match_dst_block_ofs = ofs;
-									best_match_bits = trial_match_bits_to_use;
-								}
+								best_t = t;
+								memcpy(best_block, trial_block, block_size_to_optimize_in_bytes);
+								best_match_len = len;
+								best_match_src_window_ofs = src_match_window_ofs;
+								best_match_dst_window_ofs = dst_match_window_ofs;
+								best_match_src_block_ofs = ofs;
+								best_match_dst_block_ofs = ofs;
+								best_match_bits = trial_match_bits_to_use;
 							}
-						} // ofs
-					}
-
+						}
+					} // ofs
 				} // len
-
 			} // prev_block_index
 
 			if (best_t < cur_t)
 			{
-				uint32_t best_second_match_len = 0, best_second_match_src_window_ofs = 0, best_second_match_dst_window_ofs = 0, best_second_match_src_block_ofs = 0, best_second_match_dst_block_ofs = 0;
+				uint32_t best_second_match_len = 0, best_second_match_src_window_ofs = 0, best_second_match_dst_window_ofs = 0, best_second_match_dst_block_ofs = 0;
+        [[maybe_unused]] uint32_t best_second_match_src_block_ofs = 0;
 								
 				// Try injecting a second match, being sure it does't overlap with the first.
 				if ((params.m_try_two_matches) && (best_match_len <= (block_size_to_optimize_in_bytes - 3)))
@@ -674,7 +539,7 @@ namespace ert
 				if (best_second_match_len)
 				{
 					second_len_hist[best_second_match_len]++;
-					total_second_matches++;
+					stats.total_second_matches++;
 				}
 			}
 			else
@@ -684,21 +549,95 @@ namespace ert
 						
 		} // block_index
 				
-		if (params.m_debug_output)
-		{
-			printf("Total smooth blocks: %3.2f%%\n", total_smooth_blocks * 100.0f / num_blocks);
-
-			printf("Match length histogram:\n");
-			for (uint32_t i = MIN_MATCH_LEN; i <= block_size_to_optimize_in_bytes; i++)
-				printf("%u%c", len_hist[i], (i < block_size_to_optimize_in_bytes) ? ',' : '\n');
-
-			printf("Total second matches: %u %3.2f%%\n", total_second_matches, total_second_matches * 100.0f / num_blocks);
-			printf("Secod match length histogram:\n");
-			for (uint32_t i = MIN_MATCH_LEN; i <= block_size_to_optimize_in_bytes; i++)
-				printf("%u%c", second_len_hist[i], (i < block_size_to_optimize_in_bytes) ? ',' : '\n');
-		}
-		
 		return true;
 	}
+
+
+  inline bool flood_fill_is_inside(std::vector<color_rgba>& image, int x, int y, int w, int h, const color_rgba& b)
+  {
+    if (x < 0 || x >= w || y < 0 || y >= h)
+      return false;
+  	return image[x + y * w] == b;
+  }
+  
+  struct fill_segment
+  {
+  	int16_t m_y, m_xl, m_xr, m_dy;
+  
+  	fill_segment(int y, int xl, int xr, int dy) :
+  		m_y((int16_t)y), m_xl((int16_t)xl), m_xr((int16_t)xr), m_dy((int16_t)dy)
+  	{
+  	}
+  };
+  
+  // See http://www.realtimerendering.com/resources/GraphicsGems/gems/SeedFill.c
+  uint32_t flood_fill(std::vector<color_rgba>& image, int x, int y,
+      uint32_t width, uint32_t height, const color_rgba& c,
+      const color_rgba& b, std::vector<pixel_coord>* pSet_pixels)
+  {
+  	uint32_t total_set = 0;
+  
+  	if (!flood_fill_is_inside(image, x, y, width, height, b))
+  		return 0;
+  
+  	std::vector<fill_segment> stack;
+  	stack.reserve(64);
+
+    #define FLOOD_PUSH(y, xl, xr, dy) if (((y + (dy)) >= 0) && ((y + (dy)) < (int)height)) { stack.push_back(fill_segment(y, xl, xr, dy)); }
+
+  	FLOOD_PUSH(y, x, x, 1);
+  	FLOOD_PUSH(y + 1, x, x, -1);
+  
+  	while (stack.size())
+  	{
+  		fill_segment s = stack.back();
+  		stack.pop_back();
+  
+  		int x1 = s.m_xl, x2 = s.m_xr, dy = s.m_dy;
+  		y = s.m_y + s.m_dy;
+  
+  		for (x = x1; (x >= 0) && flood_fill_is_inside(image, x, y, width, height, b); x--)
+  		{
+  			image[x + y * width] = c;
+  			total_set++;
+  			if (pSet_pixels)
+  				pSet_pixels->push_back(pixel_coord(x, y));
+  		}
+  
+  		int l;
+  
+  		if (x >= x1)
+  			goto skip;
+  
+  		l = x + 1;
+  		if (l < x1)
+  			FLOOD_PUSH(y, l, x1 - 1, -dy);
+  
+  		x = x1 + 1;
+  
+  		do
+  		{
+  			for (; x <= ((int)width - 1) && flood_fill_is_inside(image, x, y, width, height, b); x++)
+  			{
+  				image[x + y * width] = c;
+  				total_set++;
+  				if (pSet_pixels)
+  					pSet_pixels->push_back(pixel_coord(x, y));
+  			}
+  			FLOOD_PUSH(y, l, x - 1, dy);
+  
+  			if (x > (x2 + 1))
+  				FLOOD_PUSH(y, x2 + 1, x - 1, -dy);
+  
+  		skip:
+  			for (x++; x <= x2 && !flood_fill_is_inside(image, x, y, width, height, b); x++)
+  				;
+  
+  			l = x;
+  		} while (x <= x2);
+  	}
+  
+  	return total_set;
+  }
 
 } // namespace ert

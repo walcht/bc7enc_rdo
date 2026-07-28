@@ -6,7 +6,7 @@
 
 namespace rgbcx
 {
-	const uint8_t g_bc1_to_linear[4] = { 0, 3, 1, 2 };
+	[[maybe_unused]] const uint8_t g_bc1_to_linear[4] = { 0, 3, 1, 2 };
 
 	const uint32_t NUM_UNIQUE_TOTAL_ORDERINGS4 = 969;
 
@@ -370,8 +370,8 @@ namespace rgbcx
 	static bc1_match_entry g_bc1_match5_equals_1[256], g_bc1_match6_equals_1[256];
 	static bc1_match_entry g_bc1_match5_half[256], g_bc1_match6_half[256];
 
-	static inline int scale_5_to_8(int v) { return (v << 3) | (v >> 2); }
-	static inline int scale_6_to_8(int v) { return (v << 2) | (v >> 4); }
+	[[maybe_unused]] static inline int scale_5_to_8(int v) { return (v << 3) | (v >> 2); }
+	[[maybe_unused]] static inline int scale_6_to_8(int v) { return (v << 2) | (v >> 4); }
 
 	// v0, v1 = unexpanded DXT1 endpoint values (5/6-bits)
 	// c0, c1 = expanded DXT1 endpoint values (8-bits)
@@ -570,7 +570,7 @@ namespace rgbcx
 		iz11 = z00 * det;
 	}
 
-	static bool g_initialized;
+	[[maybe_unused]] static bool g_initialized;
 
 	void init(bc1_approx_mode mode)
 	{
@@ -1722,86 +1722,86 @@ namespace rgbcx
 		case 5:
 			// stb_dxt HIGHQUAL + permit 3 color (if it's enabled).
 			flags = cEncodeBC1TwoLeastSquaresPasses | cEncodeBC1UseFasterMSEEval;
-			flags |= (allow_3color ? cEncodeBC1Use3ColorBlocks : 0) | (allow_transparent_texels_for_black ? cEncodeBC1Use3ColorBlocksForBlackPixels : 0);
+			flags |= (allow_3color ? (uint32_t)cEncodeBC1Use3ColorBlocks : 0u) | (allow_transparent_texels_for_black ? (uint32_t)cEncodeBC1Use3ColorBlocksForBlackPixels : 0u);
 			break;
 		case 6:
 			flags = cEncodeBC1TwoLeastSquaresPasses | cEncodeBC1UseFasterMSEEval | cEncodeBC1UseLikelyTotalOrderings;
-			flags |= (allow_3color ? cEncodeBC1Use3ColorBlocks : 0) | (allow_transparent_texels_for_black ? cEncodeBC1Use3ColorBlocksForBlackPixels : 0);
+			flags |= (allow_3color ? (uint32_t)cEncodeBC1Use3ColorBlocks : 0u) | (allow_transparent_texels_for_black ? (uint32_t)cEncodeBC1Use3ColorBlocksForBlackPixels : 0u);
 			break;
 		case 7:
 			flags = cEncodeBC1TwoLeastSquaresPasses | cEncodeBC1UseFasterMSEEval | cEncodeBC1UseLikelyTotalOrderings;
-			flags |= (allow_3color ? cEncodeBC1Use3ColorBlocks : 0) | (allow_transparent_texels_for_black ? cEncodeBC1Use3ColorBlocksForBlackPixels : 0);
+			flags |= (allow_3color ? (uint32_t)cEncodeBC1Use3ColorBlocks : 0u) | (allow_transparent_texels_for_black ? (uint32_t)cEncodeBC1Use3ColorBlocksForBlackPixels : 0u);
 			total_orderings4 = 4;
 			break;
 		case 8:
 			flags = cEncodeBC1TwoLeastSquaresPasses | cEncodeBC1UseFasterMSEEval | cEncodeBC1UseLikelyTotalOrderings;
-			flags |= (allow_3color ? cEncodeBC1Use3ColorBlocks : 0) | (allow_transparent_texels_for_black ? cEncodeBC1Use3ColorBlocksForBlackPixels : 0);
+			flags |= (allow_3color ? (uint32_t)cEncodeBC1Use3ColorBlocks : 0u) | (allow_transparent_texels_for_black ? (uint32_t)cEncodeBC1Use3ColorBlocksForBlackPixels : 0u);
 			total_orderings4 = 8;
 			break;
 		case 9:
 			flags = cEncodeBC1TwoLeastSquaresPasses | cEncodeBC1UseLikelyTotalOrderings;
-			flags |= (allow_3color ? cEncodeBC1Use3ColorBlocks : 0) | (allow_transparent_texels_for_black ? cEncodeBC1Use3ColorBlocksForBlackPixels : 0);
+			flags |= (allow_3color ? (uint32_t)cEncodeBC1Use3ColorBlocks : 0u) | (allow_transparent_texels_for_black ? (uint32_t)cEncodeBC1Use3ColorBlocksForBlackPixels : 0u);
 			total_orderings4 = 11;
 			total_orderings3 = 3;
 			break;
 		case 10:
 			flags = cEncodeBC1TwoLeastSquaresPasses | cEncodeBC1UseLikelyTotalOrderings;
-			flags |= (allow_3color ? cEncodeBC1Use3ColorBlocks : 0) | (allow_transparent_texels_for_black ? cEncodeBC1Use3ColorBlocksForBlackPixels : 0);
+			flags |= (allow_3color ? (uint32_t)cEncodeBC1Use3ColorBlocks : 0u) | (allow_transparent_texels_for_black ? (uint32_t)cEncodeBC1Use3ColorBlocksForBlackPixels : 0u);
 			total_orderings4 = 20;
 			total_orderings3 = 8;
 			break;
 		case 11:
 			flags = cEncodeBC1TwoLeastSquaresPasses | cEncodeBC1UseLikelyTotalOrderings;
-			flags |= (allow_3color ? cEncodeBC1Use3ColorBlocks : 0) | (allow_transparent_texels_for_black ? cEncodeBC1Use3ColorBlocksForBlackPixels : 0);
+			flags |= (allow_3color ? (uint32_t)cEncodeBC1Use3ColorBlocks : 0u) | (allow_transparent_texels_for_black ? (uint32_t)cEncodeBC1Use3ColorBlocksForBlackPixels : 0u);
 			total_orderings4 = 28;
 			total_orderings3 = 16;
 			break;
 		case 12:
 			flags = cEncodeBC1TwoLeastSquaresPasses | cEncodeBC1UseLikelyTotalOrderings;
-			flags |= (allow_3color ? cEncodeBC1Use3ColorBlocks : 0) | (allow_transparent_texels_for_black ? cEncodeBC1Use3ColorBlocksForBlackPixels : 0);
+			flags |= (allow_3color ? (uint32_t)cEncodeBC1Use3ColorBlocks : 0u) | (allow_transparent_texels_for_black ? (uint32_t)cEncodeBC1Use3ColorBlocksForBlackPixels : 0u);
 			total_orderings4 = 32;
 			total_orderings3 = 32;
 			break;
 		case 13:
 			flags = cEncodeBC1TwoLeastSquaresPasses | cEncodeBC1UseFullMSEEval | cEncodeBC1UseLikelyTotalOrderings | cEncodeBC1Use6PowerIters | (20 << cEncodeBC1EndpointSearchRoundsShift) | cEncodeBC1TryAllInitialEndponts;
-			flags |= (allow_3color ? cEncodeBC1Use3ColorBlocks : 0) | (allow_transparent_texels_for_black ? cEncodeBC1Use3ColorBlocksForBlackPixels : 0);
+			flags |= (allow_3color ? (uint32_t)cEncodeBC1Use3ColorBlocks : 0u) | (allow_transparent_texels_for_black ? (uint32_t)cEncodeBC1Use3ColorBlocksForBlackPixels : 0u);
 			total_orderings4 = 32;
 			total_orderings3 = 32;
 			break;
 		case 14:
 			flags = cEncodeBC1TwoLeastSquaresPasses | cEncodeBC1UseFullMSEEval | cEncodeBC1UseLikelyTotalOrderings | cEncodeBC1Use6PowerIters | (32 << cEncodeBC1EndpointSearchRoundsShift) | cEncodeBC1TryAllInitialEndponts;
-			flags |= (allow_3color ? cEncodeBC1Use3ColorBlocks : 0) | (allow_transparent_texels_for_black ? cEncodeBC1Use3ColorBlocksForBlackPixels : 0);
+			flags |= (allow_3color ? (uint32_t)cEncodeBC1Use3ColorBlocks : 0u) | (allow_transparent_texels_for_black ? (uint32_t)cEncodeBC1Use3ColorBlocksForBlackPixels : 0u);
 			total_orderings4 = 32;
 			total_orderings3 = 32;
 			break;
 		case 15:
 			flags = cEncodeBC1TwoLeastSquaresPasses | cEncodeBC1UseFullMSEEval | cEncodeBC1UseLikelyTotalOrderings | cEncodeBC1Use6PowerIters | (32 << cEncodeBC1EndpointSearchRoundsShift) | cEncodeBC1TryAllInitialEndponts;
-			flags |= (allow_3color ? cEncodeBC1Use3ColorBlocks : 0) | (allow_transparent_texels_for_black ? cEncodeBC1Use3ColorBlocksForBlackPixels : 0);
+			flags |= (allow_3color ? (uint32_t)cEncodeBC1Use3ColorBlocks : 0u) | (allow_transparent_texels_for_black ? (uint32_t)cEncodeBC1Use3ColorBlocksForBlackPixels : 0u);
 			total_orderings4 = ((((32 + MAX_TOTAL_ORDERINGS4) / 2) + 32) / 2);
 			total_orderings3 = 32;
 			break;
 		case 16:
 			flags = cEncodeBC1TwoLeastSquaresPasses | cEncodeBC1UseFullMSEEval | cEncodeBC1UseLikelyTotalOrderings | cEncodeBC1Use6PowerIters | (256 << cEncodeBC1EndpointSearchRoundsShift) | cEncodeBC1TryAllInitialEndponts;
-			flags |= (allow_3color ? cEncodeBC1Use3ColorBlocks : 0) | (allow_transparent_texels_for_black ? cEncodeBC1Use3ColorBlocksForBlackPixels : 0);
+			flags |= (allow_3color ? (uint32_t)cEncodeBC1Use3ColorBlocks : 0u) | (allow_transparent_texels_for_black ? (uint32_t)cEncodeBC1Use3ColorBlocksForBlackPixels : 0u);
 			total_orderings4 = (32 + MAX_TOTAL_ORDERINGS4) / 2;
 			total_orderings3 = 32;
 			break;
 		case 17:
 			flags = cEncodeBC1TwoLeastSquaresPasses | cEncodeBC1UseFullMSEEval | cEncodeBC1UseLikelyTotalOrderings | cEncodeBC1Use6PowerIters | (256 << cEncodeBC1EndpointSearchRoundsShift) | cEncodeBC1TryAllInitialEndponts;
-			flags |= (allow_3color ? cEncodeBC1Use3ColorBlocks : 0) | (allow_transparent_texels_for_black ? cEncodeBC1Use3ColorBlocksForBlackPixels : 0);
+			flags |= (allow_3color ? (uint32_t)cEncodeBC1Use3ColorBlocks : 0u) | (allow_transparent_texels_for_black ? (uint32_t)cEncodeBC1Use3ColorBlocksForBlackPixels : 0u);
 			total_orderings4 = MAX_TOTAL_ORDERINGS4;
 			total_orderings3 = 32;
 			break;
 		case 18:
 			flags = cEncodeBC1TwoLeastSquaresPasses | cEncodeBC1UseFullMSEEval | cEncodeBC1UseLikelyTotalOrderings | cEncodeBC1Use6PowerIters | cEncodeBC1Iterative | (256 << cEncodeBC1EndpointSearchRoundsShift) | cEncodeBC1TryAllInitialEndponts;
-			flags |= (allow_3color ? cEncodeBC1Use3ColorBlocks : 0) | (allow_transparent_texels_for_black ? cEncodeBC1Use3ColorBlocksForBlackPixels : 0);
+			flags |= (allow_3color ? (uint32_t)cEncodeBC1Use3ColorBlocks : 0u) | (allow_transparent_texels_for_black ? (uint32_t)cEncodeBC1Use3ColorBlocksForBlackPixels : 0u);
 			total_orderings4 = MAX_TOTAL_ORDERINGS4;
 			total_orderings3 = 32;
 			break;
 		case 19:
 			// This hidden mode is *extremely* slow and abuses the encoder. It's just for testing/training.
 			flags = cEncodeBC1TwoLeastSquaresPasses | cEncodeBC1UseFullMSEEval | cEncodeBC1UseLikelyTotalOrderings | cEncodeBC1Use6PowerIters | cEncodeBC1Exhaustive | cEncodeBC1Iterative | (256 << cEncodeBC1EndpointSearchRoundsShift) | cEncodeBC1TryAllInitialEndponts;
-			flags |= (allow_3color ? cEncodeBC1Use3ColorBlocks : 0) | (allow_transparent_texels_for_black ? cEncodeBC1Use3ColorBlocksForBlackPixels : 0);
+			flags |= (allow_3color ? (uint32_t)cEncodeBC1Use3ColorBlocks : 0u) | (allow_transparent_texels_for_black ? (uint32_t)cEncodeBC1Use3ColorBlocksForBlackPixels : 0u);
 			total_orderings4 = 32;
 			total_orderings3 = 32;
 			break;
@@ -3055,6 +3055,26 @@ namespace rgbcx
 		}
 	}
 
+  bool unpack_bc2(const void* pBlock_bits, void* pPixels, bc1_approx_mode mode)
+  {
+		color32* pDst_pixels = static_cast<color32*>(pPixels);
+    auto pBlock = static_cast<const uint8_t*>(pBlock_bits);
+
+		bool success = true;
+
+    // unpack BC1-encoded block (8 bytes)
+		if (unpack_bc1(pBlock + sizeof(bc1_block), pDst_pixels, true, mode))
+			success = false;
+
+    // then unpack sharp alpha block (8 bytes - 4 x uint16_t)
+    auto pAlpha = reinterpret_cast<const uint16_t*>(pBlock); 
+    for (int i = 0; i < 4; ++i)
+      for (int j = 0; j < 4; ++j)
+        pDst_pixels[j + i * 4].a = ((pAlpha[i] >> (4 * j)) & 0x0F) * 17;
+
+		return success;
+  }
+
 	// Returns false if the block uses 3-color punchthrough alpha mode, which isn't supported on some GPU's for BC3.
 	bool unpack_bc3(const void* pBlock_bits, void* pPixels, bc1_approx_mode mode)
 	{
@@ -3078,6 +3098,3 @@ namespace rgbcx
 	}
 		
 } // namespace rgbcx
-
-
-
